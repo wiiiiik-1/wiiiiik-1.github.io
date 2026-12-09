@@ -1,26 +1,170 @@
 ---
-// 九篇笔记的路线图：由 archify 生成、scripts/map/extract-diagram.mjs 抽成自包含 SVG。
-// 节点在提取时已被包成 <a href="/posts/<slug>/">，所以可以直接点进文章。
-// 重新生成：见 scripts/map/README.md
-import raw from "../assets/posts-map.svg?raw";
+// 十篇笔记的路线图：直接由 knowledge-graph.ts 的 CHAPTERS / CHAPTER_EDGES 渲染成内联 SVG。
+// 不依赖任何外部生成器：改篇目 → 改数据，图跟着变；布局参数就在下面这几个常量里。
+// 节点被包成 <a href="/posts/<slug>/">，可以点进文章。
+import { CHAPTERS, CHAPTER_EDGES } from "../data/knowledge-graph";
 
 interface Props {
-  /** 用在 /map/ 时给足宽度；用在正文里时固定 1000px 并允许横向拖动 */
+  /** 用在 /map/ 时铺满容器；正文里则限制在 1000px 以内 */
   wide?: boolean;
 }
 
 const { wide = false } = Astro.props;
+
+const BOX_W = 186;
+const BOX_H = 62;
+const COLS = [56, 278, 500, 722];
+const ROW_TOP = [92, 228, 364];
+
+const LANES = [
+  { title: "前置三章 · 只补够用的部分", ids: ["math", "prob", "stat"] },
+  { title: "主线四篇 · 其实是一个问题", ids: ["hyp", "mab", "ucb", "ts"] },
+  { title: "后两篇 · 从已知模型到未知模型", ids: ["rl", "viql"] },
+];
+
+const byId = new Map(CHAPTERS.map((chapter) => [chapter.id, chapter]));
+const pos = new Map<string, { x: number; y: number }>();
+for (const [row, lane] of LANES.entries()) {
+  for (const [col, id] of lane.ids.entries()) {
+    pos.set(id, { x: COLS[col], y: ROW_TOP[row] });
+  }
+}
+
+const nodes = LANES.flatMap((lane, row) =>
+  lane.ids.map((id) => {
+    const chapter = byId.get(id);
+    if (!chapter) throw new Error(`chapter ${id} missing from knowledge-graph.ts`);
+    const at = pos.get(id)!;
+    // label 形如「第 1 篇 · 假设检验与估计」；前置章节没有前缀，整串就是名字
+    const cut = chapter.label.indexOf(" · ");
+    const name = cut < 0 ? chapter.label : chapter.label.slice(cut + 3);
+    return { id, slug: chapter.slug, tone: chapter.tone, eyebrow: chapter.eyebrow, name, ...at, row };
+  }),
+);
+
+/** 拐弯的连接：先竖直下来、横着走、再竖直落进下一行（圆角，避免直角生硬） */
+function elbow(x1: number, y1: number, x2: number, y2: number): string {
+  const midY = (y1 + y2) / 2;
+  const r = Math.min(12, Math.abs(x2 - x1) / 2 - 1, (midY - y1) / 2);
+  const dir = Math.sign(x2 - x1);
+  return [
+    `M ${x1} ${y1}`,
+    `V ${midY - r}`,
+    `Q ${x1} ${midY} ${x1 + dir * r} ${midY}`,
+    `H ${x2 - dir * r}`,
+    `Q ${x2} ${midY} ${x2} ${midY + r}`,
+    `V ${y2}`,
+  ].join(" ");
+}
+
+const edges = CHAPTER_EDGES.flatMap((edge) => {
+  const a = pos.get(edge.from);
+  const b = pos.get(edge.to);
+  if (!a || !b) return [];
+  if (a.y === b.y) {
+    // 同一行：一条横线，从右边缘到下一个的左边缘
+    return [{
+      from: edge.from,
+      to: edge.to,
+      d: `M ${a.x + BOX_W} ${a.y + BOX_H / 2} H ${b.x}`,
+    }];
+  }
+  const x1 = a.x + BOX_W / 2;
+  const x2 = b.x + BOX_W / 2;
+  const midY = (a.y + BOX_H + b.y) / 2;
+  return [{
+    from: edge.from,
+    to: edge.to,
+    d: elbow(x1, a.y + BOX_H, x2, b.y),
+    label: edge.label,
+    labelX: (x1 + x2) / 2,
+    labelY: midY - 8,
+  }];
+});
+
+const width = COLS[3] + BOX_W + 56;
+const height = ROW_TOP[2] + BOX_H + 44;
 ---
 
 <figure class:list={["posts-map", wide && "posts-map--wide"]}>
-  <h3 class="posts-map-title">九篇怎么走</h3>
-  <div class="posts-map-scroll" set:html={raw} />
+  <h3 class="posts-map-title">十篇怎么走</h3>
+
+  <svg
+    class="posts-map-plot"
+    viewBox={`0 0 ${width} ${height}`}
+    role="img"
+    aria-labelledby="posts-map-title posts-map-desc"
+  >
+    <title id="posts-map-title">十篇笔记怎么走</title>
+    <desc id="posts-map-desc">
+      三行：前置三章、主线四篇、后两篇；箭头表示阅读顺序，每一格可以点进对应文章。
+    </desc>
+
+    <defs>
+      <marker
+        id="pm-arrow"
+        viewBox="0 0 10 10"
+        refX="9.5"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto-start-reverse"
+      >
+        <path d="M 0 1 L 9.5 5 L 0 9 z" fill="var(--line-strong)" />
+      </marker>
+    </defs>
+
+    {
+      LANES.map((lane, row) => (
+        <text class="pm-lane" x={COLS[0]} y={ROW_TOP[row] - 16}>
+          {lane.title}
+        </text>
+      ))
+    }
+
+    {
+      edges.map((edge) => (
+        <path
+          class="pm-edge"
+          data-edge={`${edge.from}-${edge.to}`}
+          d={edge.d}
+          marker-end="url(#pm-arrow)"
+        />
+      ))
+    }
+
+    {
+      edges
+        .filter((edge) => edge.label)
+        .map((edge) => (
+          <text class="pm-edge-label" x={edge.labelX} y={edge.labelY} text-anchor="middle">
+            {edge.label}
+          </text>
+        ))
+    }
+
+    {
+      nodes.map((node) => (
+        <a href={`/posts/${node.slug}/`} class={`pm-node pm-node--${node.tone}`}>
+          <rect x={node.x} y={node.y} width={BOX_W} height={BOX_H} rx="7" />
+          <text class="pm-eyebrow" x={node.x + 14} y={node.y + 24}>
+            {node.eyebrow}
+          </text>
+          <text class="pm-name" x={node.x + 14} y={node.y + 45}>
+            {node.name}
+          </text>
+        </a>
+      ))
+    }
+  </svg>
+
   <figcaption class="posts-map-foot">
-    上面是前置三章，中间是主线四篇，下面是加回状态的第 5 篇。方块可以直接点进对应文章。
+    箭头是阅读顺序。第 1 篇的四格表与第 2 篇的决策用的是同一条后验式子；第 5 篇把「状态」加回来；
+    第 6 篇再去掉「转移与奖励已知」这条假设。方格可以直接点进对应文章。
     {wide ? (
-      <>完整的 54 个知识点依赖图在下面，那份可以按轨道筛选、悬停看邻居。</>
+      <>完整的 60 个知识点依赖图在下面，那一份可以按轨道筛选、悬停看邻居。</>
     ) : (
-      <>图比较宽，可以左右拖动；完整的 54 个知识点依赖图在 <a href="/map/">知识拓扑</a>。</>
+      <>想看单个知识点的来龙去脉，去 <a href="/map/">知识拓扑</a>（60 个节点）。</>
     )}
   </figcaption>
 </figure>
@@ -35,30 +179,89 @@ const { wide = false } = Astro.props;
     font-size: 1rem;
   }
 
-  .posts-map-scroll {
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0.2rem 0 0.4rem;
-  }
-
-  .posts-map-scroll :global(svg#posts-map) {
+  .posts-map-plot {
     display: block;
-    width: 1000px;
-    max-width: none;
+    width: 100%;
+    max-width: 1000px;
     height: auto;
+    margin: 0 auto;
   }
 
-  .posts-map--wide .posts-map-scroll :global(svg#posts-map) {
-    width: 100%;
-    min-width: 720px;
-    max-width: 100%;
+  .posts-map--wide .posts-map-plot {
+    max-width: none;
+  }
+
+  .pm-lane {
+    fill: var(--faint);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .pm-edge {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+  }
+
+  .pm-edge-label {
+    fill: var(--muted);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+    paint-order: stroke;
+    stroke: var(--paper);
+    stroke-width: 3px;
+  }
+
+  .pm-node rect {
+    fill: var(--paper-lift);
+    stroke: var(--line-strong);
+    stroke-width: 1.2;
+    transition: stroke-width 0.15s ease, fill 0.15s ease;
+  }
+
+  .pm-node--math rect { stroke: #a67c48; }
+  .pm-node--prob rect { stroke: var(--blue); }
+  .pm-node--stat rect { stroke: #3f6b52; }
+  .pm-node--bandit rect { stroke: var(--accent); }
+  .pm-node--rl rect { stroke: #6b4a7a; }
+
+  .pm-node:hover rect,
+  .pm-node:focus-visible rect {
+    stroke-width: 2.4;
+    fill: var(--paper-deep);
+  }
+
+  .pm-node:focus-visible {
+    outline: none;
+  }
+
+  .pm-eyebrow {
+    fill: var(--faint);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .pm-name {
+    fill: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
   }
 
   .posts-map-foot {
-    margin: 0.6rem 0 0;
+    margin: 0.8rem auto 0;
+    max-width: 1000px;
     font-size: 0.8rem;
-    line-height: 1.6;
+    line-height: 1.65;
     color: var(--muted);
+  }
+
+  .posts-map--wide .posts-map-foot {
+    max-width: none;
   }
 
   .posts-map-foot a {

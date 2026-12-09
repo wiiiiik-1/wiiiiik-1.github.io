@@ -934,6 +934,176 @@ def fig_backup(out_dir: Path) -> None:
     save(fig, out_dir, "backup.png")
 
 
+# ---------------------------------------------------------------- 图 19：4×4 最短路径逐轮扫表
+# 复现讲义第 13 页（David Silver 的网格）：左上角是终点，每走一步 −1，γ=1。
+# 这个例子没有正环，所以 γ=1 也能收敛；V_7 之后表不再变。
+SP_W = SP_H = 4
+SP_GOAL = (1, 1)
+SP_MOVES = {"U": (0, -1), "D": (0, 1), "L": (-1, 0), "R": (1, 0)}
+
+
+def _sp_next(state, action):
+    """走一步；撞墙留在原地，进终点就停下。"""
+    if state == SP_GOAL:
+        return state
+    dx, dy = SP_MOVES[action]
+    nx, ny = state[0] + dx, state[1] + dy
+    if not (1 <= nx <= SP_W and 1 <= ny <= SP_H):
+        return state
+    return (nx, ny)
+
+
+def _sp_states():
+    return [(c, r) for c in range(1, SP_W + 1) for r in range(1, SP_H + 1) if (c, r) != SP_GOAL]
+
+
+def _sp_values(gamma: float, sweeps: int):
+    """值迭代：返回 V_1 … V_{sweeps}（V_1 全 0）。"""
+    V = {s: 0.0 for s in _sp_states()}
+    V[SP_GOAL] = 0.0
+    history = [dict(V)]
+    for _ in range(sweeps - 1):
+        new = {SP_GOAL: 0.0}
+        for s in _sp_states():
+            new[s] = max(-1.0 + gamma * V[_sp_next(s, a)] for a in SP_MOVES)
+        V = new
+        history.append(dict(V))
+    return history
+
+
+def _sp_qstar(gamma: float, sweeps: int = 200):
+    """Q*(a,s) = r + γ max_a' Q*(a',s')，靠值迭代算到不动点。"""
+    V = _sp_values(gamma, sweeps)[-1]
+    Q = {}
+    for s in _sp_states():
+        for a in SP_MOVES:
+            sp = _sp_next(s, a)
+            Q[(s, a)] = -1.0 + gamma * V[sp]
+    return Q, V
+
+
+def fig_value_sweeps(out_dir: Path) -> None:
+    """4×4 最短路径：Problem、V_1 … V_7 八张小表。"""
+    history = _sp_values(1.0, 7)
+    fig, axes = plt.subplots(2, 4, figsize=(10.6, 5.4))
+    flat = axes.ravel()
+
+    for idx, ax in enumerate(flat):
+        ax.set_xlim(0, SP_W)
+        ax.set_ylim(0, SP_H)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        if idx == 0:
+            for c in range(1, SP_W + 1):
+                for r in range(1, SP_H + 1):
+                    face = "#cfc6b6" if (c, r) == SP_GOAL else PAPER
+                    ax.add_patch(Rectangle((c - 1, SP_H - r), 1, 1, facecolor=face,
+                                           edgecolor="#8f8577", lw=1.1))
+                    if (c, r) == SP_GOAL:
+                        ax.text(c - 0.5, SP_H - r + 0.5, "G", ha="center", va="center",
+                                fontsize=13, color=INK)
+            ax.set_title(t("原始问题：每步 −1，走到 G 为止", "problem: −1 per step, reach G"),
+                         fontsize=9.5)
+            continue
+
+        k = idx
+        V = history[k - 1]
+        for c in range(1, SP_W + 1):
+            for r in range(1, SP_H + 1):
+                s = (c, r)
+                if s == SP_GOAL:
+                    face = "#cfc6b6"
+                else:
+                    v = V[s]
+                    # 越负越深：只用来给强度，具体数字写在格子里
+                    face = plt.cm.Blues(min(0.55, 0.10 + 0.05 * abs(v)))
+                ax.add_patch(Rectangle((c - 1, SP_H - r), 1, 1, facecolor=face,
+                                       edgecolor="#8f8577", lw=1.1))
+                if s != SP_GOAL:
+                    ax.text(c - 0.5, SP_H - r + 0.5, f"{V[s]:.0f}".replace("-", "\u2212"),
+                            ha="center", va="center", fontsize=10.5, color=INK)
+        ax.set_title(rf"$V_{{{k}}}$", fontsize=10.5)
+
+    fig.suptitle(t(r"4×4 最短路径：$V_{k+1}(s)=\max_a(-1+V_k(s'))$，$V_1\equiv0$",
+                   r"4x4 shortest path: value iteration sweeps"),
+                 fontsize=11.5, y=0.995)
+    fig.text(0.5, -0.045,
+             t(r"每轮只向终点推进一格；$V_7$ 之后表不再变（Bellman 残差为 0）",
+               r"each sweep advances one cell; nothing changes after $V_7$"),
+             ha="center", fontsize=9.2, color="#5a544a")
+    save(fig, out_dir, "value-sweeps.png")
+
+
+# ---------------------------------------------------------------- 图 20：压缩与探索
+def fig_vi_convergence(out_dir: Path, episodes: int = 1200, seed: int = 13) -> None:
+    """左：误差按 γ^k 几何衰减；右：没有探索就只覆盖一条走廊。"""
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.9))
+
+    # ---- 左：一个自环状态（每步 +1），V* = 1/(1−γ)，误差 γ^{k-1}/(1−γ)
+    # 用一状态 MDP 是为了让「斜率 = log γ」看得干净：4×4 那个例子最多 6 步就到终点，
+    # 7 轮以后表就精确了，看不出几何衰减。
+    ax = axes[0]
+    sweeps = 60
+    ks = np.arange(1, sweeps + 1)
+    for gamma, color in ((0.5, GREEN), (0.9, BLUE), (0.99, VERM)):
+        vstar = 1.0 / (1.0 - gamma)
+        err = gamma ** (ks - 1) * vstar
+        ax.semilogy(ks, err, color=color, lw=1.9, label=rf"$\gamma={gamma}$")
+    ax.set_xlabel(t("扫表轮数 k", "sweep k"))
+    ax.set_ylabel(r"$\Vert V_k-V^*\Vert_\infty$")
+    ax.set_title(t(r"误差按 $\gamma^k$ 掉：斜率只由 $\gamma$ 决定",
+                   r"error ~ gamma^k: slope set by gamma"),
+                 fontsize=10.5)
+    ax.legend(loc="lower left", fontsize=9)
+    ax.grid(True, which="major", alpha=0.55)
+    ax.set_ylim(1e-3, 3e2)
+
+    # ---- 右：ε 的账单。用真实的 Q* 执行 ε-贪心，量「多绕多少路」。
+    # 注意这不是「学不到」的证据：off-policy 的 Q-learning 学的是贪心策略，
+    # 这里量的是「一边执行一边学」时，随机探索分支要付的代价。
+    ax = axes[1]
+    rng = np.random.default_rng(seed)
+    Qstar, _ = _sp_qstar(0.9)
+    eps_list = np.linspace(0.0, 0.6, 13)
+    mean_steps, se = [], []
+    for eps in eps_list:
+        lengths = []
+        for _ in range(600):
+            s = (SP_W, SP_H)
+            steps = 0
+            while s != SP_GOAL and steps < 400:
+                if rng.random() < eps:
+                    a = list(SP_MOVES)[rng.integers(len(SP_MOVES))]
+                else:
+                    a = max(SP_MOVES, key=lambda x: Qstar[(s, x)])
+                s = _sp_next(s, a)
+                steps += 1
+            lengths.append(steps)
+        lengths = np.array(lengths, dtype=float)
+        mean_steps.append(lengths.mean())
+        se.append(lengths.std(ddof=1) / np.sqrt(len(lengths)))
+
+    ax.errorbar(eps_list, mean_steps, yerr=se, color=VERM, lw=1.9, marker="o", markersize=4,
+                capsize=2.5, elinewidth=0.9)
+    ax.axhline(mean_steps[0], color="#9a9285", lw=0.9, ls=(0, (3, 3)))
+    ax.annotate(t(r"$\varepsilon=0$：$6$ 步（最优）", r"$\varepsilon=0$: 6 steps (optimal)"),
+                xy=(0.0, mean_steps[0]), xytext=(0.06, mean_steps[0] - 2.2),
+                fontsize=9, color="#5a544a")
+    ax.set_xlabel(r"$\varepsilon$")
+    ax.set_ylabel(t("平均每回合步数（从右下角到终点）", "mean steps to goal"))
+    ax.set_title(t(r"探索的账单：$\varepsilon$ 越大，绕的路越多",
+                   r"cost of exploration: larger epsilon, longer path"),
+                 fontsize=10.5)
+    ax.grid(True, alpha=0.55)
+    ax.set_xlim(-0.03, 0.63)
+
+    fig.text(0.5, -0.075,
+             t(r"左图是一个自环状态（每步 $+1$，$V^*=1/(1-\gamma)$）；右图用真实 $Q^*$ 执行 $\varepsilon$-贪心，$\gamma=0.9$，600 次重复",
+               r"left: one self-looping state; right: epsilon-greedy on the true $Q^*$, 600 runs"),
+             ha="center", fontsize=9, color="#5a544a")
+    save(fig, out_dir, "vi-convergence.png")
+
+
 # slug -> (函数, 说明)
 FIGURES = {
     "arms": (fig_arms, "臂的奖励分布与次优间隙"),
@@ -954,6 +1124,8 @@ FIGURES = {
     "discount": (fig_discount, "折扣：γ^t 衰减与起点价值的 γ 依赖"),
     "rl-loop": (fig_rl_loop, "bandit 与 RL 的 agent–环境回路对照"),
     "backup": (fig_backup, "V 与 Q 的一步展开（backup diagram）"),
+    "value-sweeps": (fig_value_sweeps, "4×4 最短路径的值迭代逐轮表"),
+    "vi-convergence": (fig_vi_convergence, "值迭代的几何收敛与 Q-learning 的探索"),
 }
 
 

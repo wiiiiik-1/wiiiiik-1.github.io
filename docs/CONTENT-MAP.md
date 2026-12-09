@@ -1,14 +1,14 @@
 # 博客内容地图（给后续会话）
 
 > **用途**：让新的会话不必先读完 9 篇、约 17 万字符，就能知道这里**有什么、怎么写的、还能补什么**。
-> **最后更新**：2026-11-27（「九篇怎么走」改用 archify 生成 + 内联 SVG，导论与 `/map/` 共用；删掉 ReadingRoute）
+> **最后更新**：2026-11-28（加第 6 篇「从 Bellman 方程到 Q-learning」；「十篇怎么走」改回组件内直接渲染，**删掉 archify 流水线**）
 > **状态**：本地 = 远端 = 已部署，CI 全绿。
 
 ---
 
 ## 0. 一句话现状
 
-一个 Ink & Paper 风格的数学笔记站。主体是**一个五篇的系列**（假设检验 → 多臂老虎机 → ETC/UCB → Thompson Sampling → 强化学习/MDP）+ 一篇导论，前面再补**三篇前置章节**（数学工具箱 → 概率论基础 → 数理统计基础），外加一个把九篇拆成 54 个知识点、89 条依赖边的**知识拓扑页 `/map/`**。示意图由脚本生成、可复现；每篇末尾附手写讲义原页扫描。
+一个 Ink & Paper 风格的数学笔记站。主体是**一个六篇的系列**（假设检验 → 多臂老虎机 → ETC/UCB → Thompson Sampling → 强化学习/MDP → Bellman/Q-learning）+ 一篇导论，前面再补**三篇前置章节**（数学工具箱 → 概率论基础 → 数理统计基础），外加一个把十篇拆成 60 个知识点、101 条依赖边的**知识拓扑页 `/map/`**。示意图由脚本生成、可复现；每篇末尾附手写讲义原页扫描。
 
 ---
 
@@ -41,9 +41,10 @@
 | `from-etc-to-ucb.md` | 从 ETC 到 UCB：遗憾分析、置信上界与 O(log n) | 2026-11-06 | 701 | 18.1k | – | 13 页 | 4 |
 | `thompson-sampling.md` | 从 UCB 到 Thompson Sampling：贝叶斯学习、随机化与渐进最优 | 2026-11-13 | 658 | 21.2k | – | 14 页 | 7 |
 | `reinforcement-learning.md` | 从多臂老虎机到强化学习：状态、MDP 与价值函数 | 2026-11-20 | 749 | 23.2k | – | 24 页 | 4 |
+| `from-bellman-to-q-learning.md` | 从 Bellman 方程到 Q-learning：策略评估、值迭代与探索 | 2026-11-28 | 528 | 19.6k | – | 17 页 | 2 |
 
-图片资产：`public/images/` 下共 **6 个目录、约 13.6 MB**
-（`bandit-figures` 1.8 MB / 18 张 + `.keep`，`hypothesis-testing-and-estimation` 1.0 MB / 3 张，`multi-armed-bandits-intro` 2.2 MB / 10 张，`from-etc-to-ucb` 2.9 MB / 13 张，`thompson-sampling` 2.8 MB / 14 张，`reinforcement-learning` 2.9 MB / 24 张）。
+图片资产：`public/images/` 下共 **7 个目录、约 16.6 MB**
+（`bandit-figures` 2.1 MB / 20 张 + `.keep`，`hypothesis-testing-and-estimation` 1.0 MB / 3 张，`multi-armed-bandits-intro` 2.2 MB / 10 张，`from-etc-to-ucb` 2.9 MB / 13 张，`thompson-sampling` 2.8 MB / 14 张，`reinforcement-learning` 2.9 MB / 24 张，`from-bellman-to-q-learning` 2.7 MB / 17 张）。
 
 ---
 
@@ -57,13 +58,13 @@
 - `probability-foundations`：概率公理与容斥、条件概率与贝叶斯（含基础率陷阱）、独立性（两两≠相互）、随机变量与 8 个常见分布表、期望/条件期望/指示函数、方差与协方差、LLN 与 CLT、与后文的接口表。
 - `statistics-foundations`：参数模型与似然、抽样分布（$\chi^2/t/F$ 与 $n-1$ 的来历）、偏差与 MSE 分解、Fisher 信息与 Cramér–Rao、置信区间（正态 / Wilson / Hoeffding / 覆盖率读法）、检验与 Neyman–Pearson / p 值、Beta–Bernoulli 与 Normal–Normal 共轭、与 bandits 的接口表。
 
-三篇之间用「上一篇 / 下一篇」硬链接串起来，结尾都指向下一章；导论 §7 的篇目表已同步为九篇。
+三篇之间用「上一篇 / 下一篇」硬链接串起来，结尾都指向下一章；导论 §7 的篇目表已同步为十篇。
 
 ### 3.1 导论 `bandits-series-intro`（系列 hub）
 
-**定位**：用一个「三条暴雨预警只能信一条、且天天重来」的场景，把五篇笔记串成一条线。所有跨篇链接都从这里出发，**改系列结构时第一个要动的是这篇**。
+**定位**：用一个「三条暴雨预警只能信一条、且天天重来」的场景，把六篇笔记串成一条线。所有跨篇链接都从这里出发，**改系列结构时第一个要动的是这篇**。
 
-**骨架**：`1 一个具体的早晨` → `2 第一层：这一次该不该信（假设检验）` → `3 第二层：长期该信谁（bandit/regret）` → `4 第三层：探索预算给多少（ETC→UCB）` → `5 第四层：如果世界会因为你的选择而改变呢（强化学习）` → `6 手算一次：亏到底亏多少` → `7 九篇笔记的地图` → `8 前置知识的最小集合`（期望/指示函数/O 记号/次高斯/两个尾界）→ `9 怎么读这个系列`
+**骨架**：`1 一个具体的早晨` → `2 第一层：这一次该不该信（假设检验）` → `3 第二层：长期该信谁（bandit/regret）` → `4 第三层：探索预算给多少（ETC→UCB）` → `5 第四层：如果世界会因为你的选择而改变呢（强化学习）` → `6 手算一次：亏到底亏多少` → `7 十篇笔记的地图` → `8 前置知识的最小集合`（期望/指示函数/O 记号/次高斯/两个尾界）→ `9 怎么读这个系列`
 
 **关键数字**：第 5 节那个算例——2 臂、μ=(0.6,0.4)、ETC m=10、n=100，20 万次模拟得「押错 12.8%、平均 regret 4.05」。由 `scripts/sim/etc-worked-example.py` 复现。
 
@@ -135,6 +136,22 @@
 
 ---
 
+### 3.7 第 6 篇 `from-bellman-to-q-learning`（2026-11-28 新增）
+
+**定位**：第 5 篇的续集，也是系列第二次转向。上一讲只写出「值满足一个方程」（那还是语言）；这一篇把方程变成算法，并拆掉「转移与奖励已知」这条假设。17 页讲义。
+
+**骨架**：`0 十七页在做什么`（原页表）→ `1 策略评估`（$P^\omega$、$r^\omega$，合并成一个 MRP）→ `2 向量形式`（$(I-\gamma P)^{-1}r$ 为什么可逆、两状态手算、$O(n^3)$）→ `3 三条迭代路线`（DP / MC / TD 的偏差–方差账）→ `4 策略迭代`（$Q^\omega$、策略改进定理的一行证明、循环图、为什么停得下来）→ `5 最优方程`（$\sum_a\pi$ 换成 $\max_a$，线性变非线性）→ `6 贪心化`（$\pi^*=\arg\max Q^*$、确定最优策略的存在与不唯一）→ `7 值迭代`（压缩映射、$\gamma^k$、停止判据）→ `8 4×4 最短路径`（Silver 例子、$\gamma=1$ 的合法性）→ `9 已知 / 未知模型`（期望 → 一次采样、随机近似）→ `10 Q-learning`（TD target、三种读法、$\alpha$ 的条件、$\max$ 的过估计、deep Q）→ `11 ε-贪心`（乐观初始化与锁死、覆盖、$O(\varepsilon)$ 账单）→ `12 算法全貌`（off-policy / SARSA 对照）→ `13 和前面五篇的接口` → `14 公式速查` → `15 术语` → `16 六个坑` → `17 一页纸` → `18 手稿原页`（17 张）。
+
+**关键公式**：$V^\omega=(I-\gamma P^\omega)^{-1}r^\omega$；$\omega_{\text{new}}(s)=\arg\max_aQ^\omega(a,s)$；$V_{k+1}(s)=\max_a[\bar r(a,s)+\gamma\sum_{s'}P(s'\mid s,a)V_k(s')]$；$\|\mathcal TV-\mathcal TV'\|_\infty\le\gamma\|V-V'\|_\infty$；$Q\leftarrow Q+\alpha\big(r+\gamma\max_{a'}Q(a',s')-Q\big)$。
+
+**图**：`value-sweeps.png`（§8，复现讲义第 13 页的 $V_1\ldots V_7$）、`vi-convergence.png`（§7.2 与 §11 共用：左图几何收敛，右图 $\varepsilon$ 的账单）。
+
+**两处容易写错的地方**（已经踩过并改对）：
+- §8 那个例子取 $\gamma=1$，与讲义「$0\le\gamma<1$」冲突——合法性来自**没有正环**（每步 $-1$ 且终点吸收），正文用补块讲了；把奖励换成 $+1$ 立刻发散。
+- `vi-convergence` 左图故意不用 4×4 网格：网格最多 6 步到终点，7 轮后表就精确收敛，看不出 $\gamma^k$ 的几何衰减，所以换成「单状态自环」。右图量的是 $\varepsilon$ 的**执行代价**（平均步数），不是「学不到」——零初始化的贪心在负奖励下其实会自己探索。
+
+---
+
 ## 4. 写作约定（改文前必读）
 
 1. **公式只用 `$...$` 与 `$$...$$`**。`\(...\)` / `\[...\]` 会原样漏成纯文本（2026-10-24 踩过一次，全文 384 处）。
@@ -167,6 +184,7 @@
 - **改图流程**：`--out .figs` 先出草稿 → 用 `read_image` 目视核对 → 确认后复制进 `public/images/bandit-figures/`（这一步需要 `danger-full-access`，沙箱默认禁止写 `public/`）→ 重跑一次做逐像素比对
 - 数值实验脚本：`scripts/sim/etc-worked-example.py`（12.8% / 4.05）、`scripts/sim/bandit-sim.py`（三场景）
 - **第 5 篇的四张图**：`rl-loop` / `gridworld` / `discount` / `backup`。前两张是示意图（画框、箭头），后两张是算出来的——`_grid_value_iteration()` 与 `fig_discount` 里的值迭代都是现算的，网格世界的参数（障碍、终点、$-0.04$）写在文件顶部常量里，**改一处就要改正文的手算数字**。
+- **第 6 篇的两张图**：`value-sweeps`（4×4 最短路径的 $V_1\ldots V_7$，`_sp_values()` 现算，复现讲义第 13 页）与 `vi-convergence`（左：单状态自环的 $\gamma^k$ 衰减；右：$\varepsilon$-贪心的执行代价）。这两个都只有图和公式对得上才成立，**改 `_sp_next` / `_sp_values` 就会同时改正文里的手算数字**。
 
 > 注意：图里的结论都经过实测核对，**不要凭印象改注释里的数字**。第 4 篇有两次是「先写结论、再跑仿真，结果仿真不同意」——最后改的是文字，不是数据。
 
@@ -189,7 +207,7 @@
 ## 7. 已知缺口 / 可补充的方向
 
 **内容**
-1. **Lecture 7 及以后尚未出现**：第 5 篇停在 Bellman 方程（讲义原话 to be continued），最自然的续篇是「用采样替掉求和」——Q-learning / TD / policy gradient；再往后是非平稳 bandit、Lai–Robbins 完整证明、KL-UCB。
+1. **Lecture 8 及以后尚未出现**：第 6 篇停在 Q-learning 与 off-policy（17 页），最自然的续篇是 TD($\lambda$) / SARSA / policy gradient 与函数逼近（deep Q 只在第 10 节点了一句）；再往后是非平稳 bandit、Lai–Robbins 完整证明、KL-UCB。
 2. **下界只有一句话**：第 4 篇 §5.5 用 KL 视角解释了常数 2，但**没有证明** Lai–Robbins。若要补，最自然的位置是第 4 篇 §5 末尾加一节，或单独成一篇。
 3. **第 1 篇（假设检验）与 bandits 的连接偏薄**：只在导论第 2 节和该篇第 4 节各提了一次「同一条贝叶斯模板」。可以把导论里那个「四格表 → regret」的桥写实一点。
 4. **没有「系列页」**：目前靠导论当 hub。若篇目继续增加，值得加一个 `/series/` 页面或在 `/posts/` 顶部分组。
@@ -200,8 +218,8 @@
 7. **手稿页体积偏大**：每篇 2–3 MB 的 JPEG（第 5 篇 24 页 2.9 MB）。若要优化，可换 WebP（视觉无损，约省 40%）或加 `loading="lazy"`。
 8. **`work/` 是 scratch（已 gitignore）**：里面的 `check-*.mjs`、`pdf-render.py` 等没入库。若想让别人复现「PDF → 笔记」的流程，可挑几个整理进 `scripts/`。
 9. **`refs/` 是本地参考资料（已 gitignore）**：目前有一本 DeGroot《Probability and Statistics》（911 页，含文本层）。前置三章已按它 Ch.1–9 的框架组织；后续若写贝叶斯或回归，可以直接从 Ch.7–9、Ch.11 取材料。
-10. **拓扑页的节点数是手写的**：导论 §7 里写死「54 个知识点」，改 `src/data/knowledge-graph.ts` 的 `NODES` 后要同步这一句（`/map/` 页本身用的是 `NODES.length`，不会错）。
-11. **每篇开头没有「本节的拓扑位置」小图**：目前只有导论、以及五篇系列正文顶部的一行「在拓扑中的位置」。若想每篇都有一张局部子图，可以在 `knowledge-graph.ts` 里给节点加 `post` 字段再按篇滤一遍。
+10. **拓扑页的节点数是手写的**：导论 §7 里写死「60 个知识点」，`PostsMap` 的图注里也写死「60 个节点」，改 `src/data/knowledge-graph.ts` 的 `NODES` 后要同步这两句（`/map/` 页本身用的是 `NODES.length`，不会错）。
+11. **每篇开头没有「本节的拓扑位置」小图**：目前只有导论、以及六篇系列正文顶部的一行「在拓扑中的位置」。若想每篇都有一张局部子图，可以在 `knowledge-graph.ts` 里给节点加 `post` 字段再按篇滤一遍。
 12. **`pypdfium2` 只在 `.pylibs` 里**（cp312 轮子，Python 3.14 不能用），系统里的 matplotlib 3.11.2 是好的。渲染手稿页要写一个 **临时脚本放到 `.tmp/`** 再跑：`work/` 里的 `inspect.py` 会遮蔽标准库，直接 `python work/pdf-render.py` 会 `AttributeError: module 'inspect' has no attribute 'signature'`。
 
 ---
@@ -215,7 +233,7 @@
 4. 结尾补五件套；
 5. **回来改导论**：描述、入口段、第 7 节的地图与篇目表、第 9 节的阅读路线；**若插入新的一层，还要给后面所有节号 +1**（2026-11-20 加「第四层」时就是 5→6 … 8→9，顺带把 `knowledge-graph.ts` 里指向导论的 `#71-` / `#72-` 改成 `#81-` / `#82-`）；
 6. 若在系列中间插入，改前后两篇的「系列位置」；
-7. 若这一篇要单独出现在 `/map/`：往 `NODES` 加节点、往 `CHAPTERS` 加一章；「九篇怎么走」那张图由 archify 生成，改完 `CHAPTERS` 要重新跑一遍 `scripts/map/` 的两步（见该目录 README），否则图上少一个新篇目。
+7. 若这一篇要单独出现在 `/map/`：往 `NODES` 加节点、往 `CHAPTERS` 加一章；「十篇怎么走」那张图由 `PostsMap.astro` 直接从 `CHAPTERS` / `CHAPTER_EDGES` 渲染，**只需在组件的 `LANES` 里把新章节 id 排进对应泳道**（超过 4 个就要加列宽或换行），不需要重跑任何脚本。
 
 **加一张图解**
 1. 在 `scripts/figures/make-figures.py` 加函数 → 注册进 `FIGURES`；
@@ -231,7 +249,7 @@
 4. 改完 build 一次，跑一遍「锚点全量校验」（读 `dist` 里的 html，逐个 `href` 查 `id="…"` 是否存在）。
 5. **节点的「归属篇目」由 `href` 决定**：`postSlugOf()` 从 `href` 里取 `/posts/<slug>/`，`subgraphFor()` 再把该篇节点与 1–2 级前置一起取出。所以把某个节点的 `href` 从一个章节挪到另一个章节，会同时改变它出现在哪一篇的子图里（`bigo`、`tail`、`kl` 就是这样从导论/第 4 篇挪到数学工具箱的）。
 6. **每篇正文的子图是自动的**：`PostLayout` 末尾渲染 `<KnowledgeMap post={post.id} compact />`，先取 2 级前置，节点超过 18 个就退回 1 级。朱砂色填充的是「本篇直接讲」的节点。**新增一篇带节点的文章不需要改 PostLayout**，往 `NODES` 加节点即可。
-7. **导论很特殊**：`PostLayout` 里当 `post.id === "bandits-series-intro"` 时渲染 `<PostsMap />`，`/map/` 的「篇与篇之间」用同一个组件的 `wide` 模式。这张「九篇怎么走」**不是手写 SVG 了**：由 archify 生成、`scripts/map/extract-diagram.mjs` 抽成自包含的 `src/assets/posts-map.svg`（27 KB，含浅/深两套配色，节点被包成 `<a>` 可点）。改篇目后要重跑那条两步流水线，见 [scripts/map/README.md](../../scripts/map/README.md)。
+7. **导论很特殊**：`PostLayout` 里当 `post.id === "bandits-series-intro"` 时渲染 `<PostsMap />`，`/map/` 的「篇与篇之间」用同一个组件的 `wide` 模式。这张「十篇怎么走」**写在组件里**（`src/components/PostsMap.astro`）：泳道、坐标、连线都在组件顶上那几个常量里，盒子上的文字与链接来自 `CHAPTERS`，箭头来自 `CHAPTER_EDGES`。2026-11-27 一度改成 archify 生成，但它的宽高比门槛（≥1.55）和 8px 标签的可读性下限互相打架，每次改篇目都要重跑两步流水线，2026-11-28 删掉了；现在加一篇只需改 `LANES` 与 `CHAPTERS`，build 即可。
 
 **改公式/文字**
 - 只动 `.md`，push 即可；CI 会自动重建。

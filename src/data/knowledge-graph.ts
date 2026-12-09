@@ -45,6 +45,8 @@ export const STAGES: { stage: number; name: string }[] = [
   { stage: 10, name: "状态与动作" },
   { stage: 11, name: "转移与 MDP" },
   { stage: 12, name: "值函数与 Bellman" },
+  { stage: 13, name: "策略评估与改进" },
+  { stage: 14, name: "值迭代与无模型学习" },
 ];
 
 /* ------------------------------------------------------------------
@@ -185,6 +187,22 @@ export const NODES: GraphNode[] = [
     href: "/posts/reinforcement-learning/#9-q-函数把第一步单独拎出来", note: "把第一步动作钉死；要选动作时看它，不看 V。" },
   { id: "bellman", label: "Bellman 方程", sub: "V = r + γPV", track: "rl", stage: 12,
     href: "/posts/reinforcement-learning/#11-规划与学习同一组方程两种用法", note: "把无限和折成一步 + 剩下的无限和；带 max 就是最优方程。" },
+
+  // ---------- stage 13：策略评估与改进 ----------
+  { id: "poleval", label: "策略评估 V^π", sub: "解 (I−γP^π)V=r^π", track: "rl", stage: 13,
+    href: "/posts/from-bellman-to-q-learning/#2-向量形式解一个线性方程组", note: "给定策略后只剩一个线性方程组；求逆就是在求那条无穷级数。" },
+  { id: "polimp", label: "策略改进", sub: "argmax_a Q^π(s,a)", track: "rl", stage: 13,
+    href: "/posts/from-bellman-to-q-learning/#4-用值改进策略策略迭代", note: "值只用来评估；要改策略必须看 Q——它多一个动作维度。" },
+  { id: "optbell", label: "Bellman 最优方程", sub: "V* = max_a Q*", track: "rl", stage: 13,
+    href: "/posts/from-bellman-to-q-learning/#5-bellman-最优方程把求和换成-max", note: "Σ_a π 换成 max_a，线性方程组变非线性，矩阵求逆失效。" },
+
+  // ---------- stage 14：值迭代与无模型学习 ----------
+  { id: "valiter", label: "值迭代", sub: "V ← max_a (r̄+γPV)", track: "rl", stage: 14,
+    href: "/posts/from-bellman-to-q-learning/#7-值迭代不评估策略直接迭代最优方程", note: "Bellman 算子反复作用；γ<1 是压缩，误差按 γ^k 掉。" },
+  { id: "qlearn", label: "Q-learning", sub: "Q ← Q+α(target−Q)", track: "rl", stage: 14,
+    href: "/posts/from-bellman-to-q-learning/#10-q-learning一次采样加自助", note: "把 Σs' P(·) 换成一次采样；off-policy 正因为目标是 max。" },
+  { id: "epsgreedy", label: "ε-贪心", sub: "行为策略", track: "rl", stage: 14,
+    href: "/posts/from-bellman-to-q-learning/#11-探索ε-贪心", note: "探索的第三种答案（前两种是 UCB 与 TS）；代价是 O(ε) 的绕路。" },
 ];
 
 /* ------------------------------------------------------------------
@@ -289,6 +307,20 @@ export const EDGES: GraphEdge[] = [
   { from: "vfun", to: "qfun", kind: "req", label: "把第一步钉死" },
   { from: "qfun", to: "bellman", kind: "req" },
   { from: "policy", to: "qfun", kind: "use" },
+
+  // 第 6 篇：策略评估 → 策略改进 → 最优方程 → 值迭代 → Q-learning
+  { from: "vfun", to: "poleval", kind: "req" },
+  { from: "trans", to: "poleval", kind: "use" },
+  { from: "qfun", to: "polimp", kind: "req" },
+  { from: "poleval", to: "polimp", kind: "req" },
+  { from: "polimp", to: "optbell", kind: "req" },
+  { from: "qfun", to: "optbell", kind: "req" },
+  { from: "bellman", to: "optbell", kind: "use", label: "期望 → 最优" },
+  { from: "optbell", to: "valiter", kind: "req" },
+  { from: "disc", to: "valiter", kind: "req" },
+  { from: "valiter", to: "qlearn", kind: "req", label: "去掉已知 P" },
+  { from: "policy", to: "epsgreedy", kind: "use" },
+  { from: "epsgreedy", to: "qlearn", kind: "use" },
 ];
 
 /* ------------------------------------------------------------------
@@ -320,6 +352,8 @@ export const CHAPTERS: Chapter[] = [
     note: "贝叶斯后验、随机化探索、$2\log n/\Delta$" },
   { id: "rl", label: "第 5 篇 · 强化学习", slug: "reinforcement-learning", eyebrow: "第 5 篇", tone: "rl",
     note: "状态、MDP、$V$ 与 $Q$、Bellman 方程" },
+  { id: "viql", label: "第 6 篇 · Bellman → Q-learning", slug: "from-bellman-to-q-learning", eyebrow: "第 6 篇", tone: "rl",
+    note: "策略评估、策略迭代、值迭代、Q-learning 与 $\\varepsilon$-贪心" },
 ];
 
 export const CHAPTER_EDGES: { from: string; to: string; label?: string }[] = [
@@ -330,6 +364,7 @@ export const CHAPTER_EDGES: { from: string; to: string; label?: string }[] = [
   { from: "mab", to: "ucb" },
   { from: "ucb", to: "ts" },
   { from: "ts", to: "rl", label: "加回状态" },
+  { from: "rl", to: "viql", label: "去掉已知模型" },
 ];
 /* ------------------------------------------------------------------
    子图：某一篇正文自己的节点 + 它们的全部前置
