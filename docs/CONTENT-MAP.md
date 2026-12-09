@@ -31,7 +31,9 @@
 |---|---|---|
 | `src/` `public/` `docs/` `scripts/` | 站点源码、图片、文档、可复现脚本 | ✅ |
 | `.figs/` | `make-figures.py --out .figs` 出的图解草稿，核对后再复制进 `public/images/` | 忽略 |
-| `.tmp/` | 缓存与临时产物：`cache/`（npm、pip、node 编译缓存）、`piptmp/`、`pylibs/`（`pip --target` 的库）、`tools/`（MinGit）、`lectures/lec3b…lec6/`（讲义提文本与页图）、`archify-out/`、`mig-digest/` | 忽略 |
+| `.tmp/` | 缓存与临时产物：`lectures/lec3b…lec6/`（讲义提文本与页图）、`pylibs/`（`pip --target` 的 matplotlib）、`piptmp/`、`archify-out/`、`mig-digest/`。2026-12-09 清掉了 npm/pip/node 缓存与 MinGit，省 361 MB | 忽略 |
+| `_uploads/` | 用户提供的原始材料（旧稿、讲义、截图），索引见 `_uploads/README.md` | 忽略 |
+| `dsh-migrate/` | DSH 从虚拟机搬到宿主机的迁移工具，初始提交就带进来了，与博客源码无关但有意保留 | ✅ |
 | `refs/` | 本地参考书（DeGroot 概率统计 911 页、Silberschatz 数据库） | 忽略 |
 | `_agent/` | 代理脚本与其工作数据，索引见 `_agent/README.md` | 忽略 |
 | `dist/` `.astro/` `node_modules/` `.pnpm-store/` | 构建与依赖 | 忽略 |

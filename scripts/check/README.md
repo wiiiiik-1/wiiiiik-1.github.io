@@ -8,6 +8,15 @@ node scripts/check/poll-run.mjs                 # 等最近一次 Actions，逐�
 node scripts/check/live-post.mjs <slug> [slug]  # 线上文章体检：图片、KaTeX、定界符、收录
 ```
 
+**优先用 `gh`**（已登录时不受 60 次/小时的匿名限额约束）：
+
+```bash
+gh run list --limit 3          # 最近几次运行
+gh run watch                   # 跟到结束
+```
+
+前两个脚本走的是未认证 REST API，限额用完会直接提示换路；`live-post.mjs` 只访问站点本身，没有限额。
+
 ## live-post.mjs 会看什么
 
 - HTTP 状态与页面体积、`<title>`
