@@ -9,28 +9,23 @@ dist/
 out/
 
 # local tooling and secrets
-.tools/
 .ssh/
 .ssh-public-key.txt
 .env
 .env.*
 !.env.example
 
-# scratch
-tmp/
+# scratch：缓存、临时库、讲义页图、图解草稿都收在这里
 .tmp/
-work/
 refs/
+.figs/
+
+# 代理脚本与其工作数据（索引见 _agent/README.md）
+_agent/
+_uploads/
 
 # migration scratch (pack 测试的假 home 里有凭据副本，绝不能提交)
 dsh-migrate/.tmp-packtest/
-.mig-digest/
-
-# PDF 阅读与渲染的临时产物（页面图、临时库、pip 缓存、图解草稿）
-.lec*/
-.figs/
-.pylibs/
-.piptmp/
 
 # Python 字节码
 __pycache__/

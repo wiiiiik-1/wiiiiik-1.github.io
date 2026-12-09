@@ -25,6 +25,17 @@
 
 内容集合的 schema 在 `src/content.config.ts`：`title, description, date, updated?, tags[], draft, featured, pdf?, lang`。
 
+**目录约定**（2026-12-09 整理后；根目录只留入口文件与下面这些）
+
+| 路径 | 放什么 | 入库 |
+|---|---|---|
+| `src/` `public/` `docs/` `scripts/` | 站点源码、图片、文档、可复现脚本 | ✅ |
+| `.figs/` | `make-figures.py --out .figs` 出的图解草稿，核对后再复制进 `public/images/` | 忽略 |
+| `.tmp/` | 缓存与临时产物：`cache/`（npm、pip、node 编译缓存）、`piptmp/`、`pylibs/`（`pip --target` 的库）、`tools/`（MinGit）、`lectures/lec3b…lec6/`（讲义提文本与页图）、`archify-out/`、`mig-digest/` | 忽略 |
+| `refs/` | 本地参考书（DeGroot 概率统计 911 页、Silberschatz 数据库） | 忽略 |
+| `_agent/` | 代理脚本与其工作数据，索引见 `_agent/README.md` | 忽略 |
+| `dist/` `.astro/` `node_modules/` `.pnpm-store/` | 构建与依赖 | 忽略 |
+
 ---
 
 ## 2. 内容资产盘点
@@ -212,10 +223,10 @@
 
 | 目的 | 做法 |
 |---|---|
-| 看构建是否成功 | `node work/wait-run.mjs <sha>` 或 `node work/poll-run.mjs`（GitHub API） |
-| 检查线上图是否 200 | `node work/check-ts.mjs`（还顺带查 KaTeX 数量、残留定界符、互链、首页收录） |
+| 看构建是否成功 | `node scripts/check/wait-run.mjs <sha>` 或 `node scripts/check/poll-run.mjs`（GitHub API） |
+| 检查线上文章 | `node scripts/check/live-post.mjs <slug> [slug…]`（页面状态、图片逐张验 200、KaTeX 数量、残留定界符、首页与归档收录） |
 | 站内链接是否全可达 | `node scripts/check-anchors.mjs dist`（**已接进 CI**，build 后跑；坏一条就 red） |
-| 本地无法用 `web_fetch` | 本站域名解析到 198.18.x（TUN 假 IP），一律用 `node` 的 `fetch` 走 `work/*.mjs` |
+| 本地无法用 `web_fetch` | 本站域名解析到 198.18.x（TUN 假 IP），一律用 `node` 的 `fetch` 走 `scripts/check/*.mjs` |
 | 本地构建 | `node node_modules/astro/astro.js build`（没有 `.bin`，要走这个入口）。沙箱下会 `spawn EPERM`（Vite 的 realpath 优化），需要一次 `danger-full-access`；同理 `npm install` 也要提权 |
 | 构建后少了几篇 | **先删 `node_modules/.astro/data-store.json`**（Astro 内容层缓存）。2026-11-20 就撞过一次：画面显示 8 篇、缓存文件停在 11-13，删掉重建立刻恢复 10 篇。CI 每次 `npm ci` 是全新的，不会遇到 |
 | 锚点校验 | build 后逐条比对 `src/data/knowledge-graph.ts` 里的 `href` 与 `dist` 里的 `id` |
@@ -234,11 +245,11 @@
 
 **工程**
 7. **手稿页体积偏大**：每篇 2–3 MB 的 JPEG（第 5 篇 24 页 2.9 MB）。若要优化，可换 WebP（视觉无损，约省 40%）或加 `loading="lazy"`。
-8. **`work/` 是 scratch（已 gitignore）**：里面的 `check-*.mjs`、`pdf-render.py` 等没入库。若想让别人复现「PDF → 笔记」的流程，可挑几个整理进 `scripts/`。
+8. **scratch 已归位（2026-12-09 整理）**：原来的 `work/` 目录已拆掉——CI 状态查询与线上体检进了 `scripts/check/`（`wait-run.mjs` / `poll-run.mjs` / `live-post.mjs`），「PDF → 手稿页」进了 `scripts/pdf/`（`pdf-extract.py` + `pages-to-jpg.py`，用法见那里的 README），其余 100 个一次性脚本归档在 `_agent/tmp/work-2026-12/`（已 gitignore，随时可删）。
 9. **`refs/` 是本地参考资料（已 gitignore）**：目前有一本 DeGroot《Probability and Statistics》（911 页，含文本层）。前置三章已按它 Ch.1–9 的框架组织；后续若写贝叶斯或回归，可以直接从 Ch.7–9、Ch.11 取材料。
 10. **拓扑页的节点数是手写的**：导论 §7 里写死「60 个知识点」，`PostsMap` 的图注里也写死「60 个节点」，改 `src/data/knowledge-graph.ts` 的 `NODES` 后要同步这两句（`/map/` 页本身用的是 `NODES.length`，不会错）。
 11. **每篇开头没有「本节的拓扑位置」小图**：目前只有导论、以及六篇系列正文顶部的一行「在拓扑中的位置」。若想每篇都有一张局部子图，可以在 `knowledge-graph.ts` 里给节点加 `post` 字段再按篇滤一遍。
-12. **渲染手稿页的办法**：`_agent/tmp/py/lib` 里有一套手工解包的 PyMuPDF（`import pymupdf`，2.2 版），把 `sys.path` 指过去就能按 130 DPI 出图（脚本见 `_agent/tmp/render_slides8.py`）。系统里的 matplotlib 3.11.2 可直接用。**别把临时脚本放进 `work/`**：那里的 `inspect.py` 会遮蔽标准库，`python work/xxx.py` 会报 `module 'inspect' has no attribute 'signature'`。
+12. **渲染手稿页的办法**：`_agent/tmp/py/lib` 里有一套手工解包的 PyMuPDF（`import pymupdf`，2.2 版），把 `sys.path` 指过去就能按 130 DPI 出图（脚本见 `_agent/tmp/render_slides8.py`；可复现的那份在 `scripts/pdf/pdf-extract.py`，会自己找这个目录）。系统里的 matplotlib 3.11.2 可直接用。临时脚本统一放 `_agent/tmp/`：只要所在目录里有个 `inspect.py`，`python xxx.py` 就会报 `module 'inspect' has no attribute 'signature'`（曾经就踩过）。
 13. **排队论那篇之后可以接的**：M/M/1 的队列长度分布、SJF 的期望延迟证明、M/G/k 的 Allen–Cunneen 近似、以及 heavy-traffic 下把 $C_a^2$ 也写进来的 Kingman 公式。
 
 ---
@@ -272,4 +283,4 @@
 
 **改公式/文字**
 - 只动 `.md`，push 即可；CI 会自动重建。
-- 改完建议跑一次 `node work/check-ts.mjs` 确认没有残留定界符、图片没丢。
+- 改完建议跑一次 `node scripts/check/live-post.mjs <slug>` 确认没有残留定界符、图片没丢。
