@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import argparse
+import heapq
 import math
 import os
 import sys
@@ -1104,6 +1105,124 @@ def fig_vi_convergence(out_dir: Path, episodes: int = 1200, seed: int = 13) -> N
     save(fig, out_dir, "vi-convergence.png")
 
 
+# ---------------------------------------------------------------- 图 21：排队论的两张对照图
+# 左：M/G/1 的延迟随负荷变化，四条不同变异性的曲线（P-K 公式，闭式）。
+# 右：一快 vs 多慢（k=10），C_s²=1 用精确公式，C_s²=100 用 M/G/k 仿真。
+QUEUE_K = 10
+
+
+def _mg1_normalized_load(rho, cs2):
+    """M/G/1：E[T]/E[S] = 1 + ρ(1+C_s²)/(2(1-ρ))。"""
+    return 1.0 + rho * (1.0 + cs2) / (2.0 * (1.0 - rho))
+
+
+def _erlang_c(rho, k=QUEUE_K):
+    """P_Q = C(k, a)，a = λ/μ = kρ。"""
+    a = k * rho
+    s = sum(a ** n / math.factorial(n) for n in range(k))
+    last = a ** k / (math.factorial(k) * (1.0 - rho))
+    return last / (s + last)
+
+
+def _mmk_rt_normalized(rho, k=QUEUE_K):
+    """E[T] 以「一台快服务器的服务时间」为单位：P_Q/(1-ρ) + k。"""
+    return _erlang_c(rho, k) / (1.0 - rho) + k
+
+
+def _sim_mgk(lam, k, mu, cs2, n_jobs=150_000, seed=0):
+    """FCFS 的 M/G/k 仿真，返回平均响应时间（含排队）。
+
+    服务时间：C_s²=1 用指数分布，否则用同均值、同 C_s² 的对数正态。
+    """
+    rng = np.random.default_rng(seed)
+    mean_s = 1.0 / mu
+    if abs(cs2 - 1.0) < 1e-9:
+        service = rng.exponential(mean_s, n_jobs)
+    else:
+        sigma2 = math.log(1.0 + cs2)
+        service = rng.lognormal(math.log(mean_s) - sigma2 / 2.0, math.sqrt(sigma2), n_jobs)
+    arrivals = np.cumsum(rng.exponential(1.0 / lam, n_jobs))
+
+    free = [0.0] * k
+    total = 0.0
+    for i in range(n_jobs):
+        f = heapq.heappop(free)          # 最早空出来的那台
+        start = arrivals[i] if arrivals[i] > f else f
+        total += start - arrivals[i] + service[i]
+        heapq.heappush(free, start + service[i])
+    return total / n_jobs
+
+
+def fig_queueing(out_dir: Path) -> None:
+    """三张对照：① 变异性 ② 一快 vs 多慢（低变异） ③ 高变异时结论反转。"""
+    k = QUEUE_K
+    fig, axes = plt.subplots(1, 3, figsize=(12.4, 3.9))
+
+    # ---- ① M/G/1 的四条曲线
+    ax = axes[0]
+    rhos = np.linspace(0.02, 0.94, 200)
+    for cs2, color, label in ((0.0, GREEN, r"$C_s^2=0$（D/M/1，确定）"),
+                              (1.0, BLUE, r"$C_s^2=1$（M/M/1，指数）"),
+                              (4.0, GOLD, r"$C_s^2=4$"),
+                              (25.0, VERM, r"$C_s^2=25$（重尾）")):
+        ax.plot(rhos, _mg1_normalized_load(rhos, cs2), color=color, lw=1.9, label=label)
+    ax.set_xlabel(r"系统负荷 $\rho=\lambda\,\mathbb{E}[S]$")
+    ax.set_ylabel(r"$\mathbb{E}[T]/\mathbb{E}[S]$")
+    ax.set_title(t("① 同一负荷，变异性直接乘进延迟", "① variability multiplies delay"),
+                 fontsize=10.5)
+    ax.legend(loc="upper left", fontsize=8.2)
+    ax.grid(True, alpha=0.55)
+    ax.set_ylim(0, 30)
+
+    # ---- ② 一快 vs 多慢 vs 拆开（C_s²=1，全部闭式）
+    ax = axes[1]
+    rhos = np.linspace(0.02, 0.90, 160)
+    ax.plot(rhos, 1.0 / (1.0 - rhos), color=BLUE, lw=2.0, label=t("一台快服务器", "one fast"))
+    ax.plot(rhos, _mmk_rt_normalized(rhos), color=GREEN, lw=2.0,
+            label=rf"$k={k}$ 台慢服务器（M/M/{k}）")
+    ax.plot(rhos, k / (1.0 - rhos), color=GOLD, lw=1.6, ls="--",
+            label=t("拆成 k 条独立队列", "split into k queues"))
+    ax.axhline(k, color="#9a9285", lw=0.9, ls=(0, (2, 3)))
+    ax.text(0.02, k + 0.8, t(rf"低负荷 ≈ $k$ 倍", rf"low load ~ {k}x"), fontsize=8.4,
+            color="#5a544a")
+    ax.set_xlabel(r"$\rho=\lambda\,\mathbb{E}[S_{\text{fast}}]$")
+    ax.set_ylabel(t("以快服务器服务时间计的 $\\mathbb{E}[T]$", r"E[T], fast-server units"))
+    ax.set_title(t(r"② 一快 vs 多慢：低负荷差 $k$ 倍，高负荷追平",
+                   r"② k-x apart at low load, tie at high load"), fontsize=10.5)
+    ax.legend(loc="upper left", fontsize=8.0)
+    ax.grid(True, alpha=0.55)
+    ax.set_ylim(0, 40)
+
+    # ---- ③ 高变异（C_s²=100）：结论反过来
+    ax = axes[2]
+    ax.plot(rhos, _mg1_normalized_load(rhos, 100.0), color=VERM, lw=2.0, ls="--",
+            label=t(r"一台快服务器（M/G/1，$C_s^2=100$）", r"one fast, C_s2=100"))
+    sim_rho = np.linspace(0.08, 0.80, 7)
+    means, errs = [], []
+    for r in sim_rho:
+        batch = [_sim_mgk(k * r, k, 1.0, 100.0, n_jobs=30_000, seed=seed) * k
+                 for seed in range(8)]
+        batch = np.array(batch)
+        means.append(batch.mean())
+        errs.append(2 * batch.std(ddof=1) / math.sqrt(len(batch)))
+    ax.errorbar(sim_rho, means, yerr=errs, color=GREEN, lw=0, marker="o", markersize=4.2,
+                capsize=2.4, elinewidth=0.9,
+                label=rf"$k={k}$ 台慢服务器（M/G/{k}，仿真）")
+    ax.set_xlabel(r"$\rho=\lambda\,\mathbb{E}[S_{\text{fast}}]$")
+    ax.set_ylabel(t("以快服务器服务时间计的 $\\mathbb{E}[T]$", r"E[T], fast-server units"))
+    ax.set_title(t(r"③ $C_s^2=100$：一快被小任务堵住", r"③ high variability: one fast clogs"),
+                 fontsize=10.5)
+    ax.legend(loc="upper left", fontsize=7.8)
+    ax.grid(True, alpha=0.55)
+    ax.set_ylim(0, 40)
+
+    fig.text(0.5, -0.07,
+             t(r"①②为闭式（P-K 公式与 Erlang C）；③是 $8\times3\times10^4$ 个任务的 FCFS 仿真，误差棒为 $\pm2$ 标准误",
+               r"1-2 closed form; 3 from simulation, error bars = 2 SE"),
+             ha="center", fontsize=9, color="#5a544a")
+    save(fig, out_dir, "queueing-tradeoffs.png")
+
+
 # slug -> (函数, 说明)
 FIGURES = {
     "arms": (fig_arms, "臂的奖励分布与次优间隙"),
@@ -1126,6 +1245,7 @@ FIGURES = {
     "backup": (fig_backup, "V 与 Q 的一步展开（backup diagram）"),
     "value-sweeps": (fig_value_sweeps, "4×4 最短路径的值迭代逐轮表"),
     "vi-convergence": (fig_vi_convergence, "值迭代的几何收敛与 Q-learning 的探索"),
+    "queueing": (fig_queueing, "排队论：变异性与「一快 vs 多慢」"),
 }
 
 

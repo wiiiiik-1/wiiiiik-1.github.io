@@ -1,14 +1,14 @@
 # 博客内容地图（给后续会话）
 
 > **用途**：让新的会话不必先读完 9 篇、约 17 万字符，就能知道这里**有什么、怎么写的、还能补什么**。
-> **最后更新**：2026-11-28（加第 6 篇「从 Bellman 方程到 Q-learning」；「十篇怎么走」改回组件内直接渲染，**删掉 archify 流水线**）
+> **最后更新**：2026-12-09（新增独立篇「排队论入门」；第 6 篇「从 Bellman 到 Q-learning」已并入系列，「十篇怎么走」改为组件内渲染、删掉 archify 流水线）
 > **状态**：本地 = 远端 = 已部署，CI 全绿。
 
 ---
 
 ## 0. 一句话现状
 
-一个 Ink & Paper 风格的数学笔记站。主体是**一个六篇的系列**（假设检验 → 多臂老虎机 → ETC/UCB → Thompson Sampling → 强化学习/MDP → Bellman/Q-learning）+ 一篇导论，前面再补**三篇前置章节**（数学工具箱 → 概率论基础 → 数理统计基础），外加一个把十篇拆成 60 个知识点、101 条依赖边的**知识拓扑页 `/map/`**。示意图由脚本生成、可复现；每篇末尾附手写讲义原页扫描。
+一个 Ink & Paper 风格的数学笔记站。主体是**一个六篇的系列**（假设检验 → 多臂老虎机 → ETC/UCB → Thompson Sampling → 强化学习/MDP → Bellman/Q-learning）+ 一篇导论，前面再补**三篇前置章节**（数学工具箱 → 概率论基础 → 数理统计基础），外加一个把十篇拆成 60 个知识点、101 条依赖边的**知识拓扑页 `/map/`**；2026-12 起还多出一篇**独立的排队论笔记**（不属于这个系列，也不进拓扑图）。示意图由脚本生成、可复现；每篇末尾附手写讲义原页扫描。
 
 ---
 
@@ -41,10 +41,11 @@
 | `from-etc-to-ucb.md` | 从 ETC 到 UCB：遗憾分析、置信上界与 O(log n) | 2026-11-06 | 701 | 18.1k | – | 13 页 | 4 |
 | `thompson-sampling.md` | 从 UCB 到 Thompson Sampling：贝叶斯学习、随机化与渐进最优 | 2026-11-13 | 658 | 21.2k | – | 14 页 | 7 |
 | `reinforcement-learning.md` | 从多臂老虎机到强化学习：状态、MDP 与价值函数 | 2026-11-20 | 749 | 23.2k | – | 24 页 | 4 |
-| `from-bellman-to-q-learning.md` | 从 Bellman 方程到 Q-learning：策略评估、值迭代与探索 | 2026-11-28 | 528 | 19.6k | – | 17 页 | 2 |
+| `from-bellman-to-q-learning.md` | 从 Bellman 方程到 Q-learning：策略评估、值迭代与探索 | 2026-11-28 | 578 | 19.6k | – | 17 页 | 2 |
+| `queueing-intro.md` | 排队论入门：服务器该快还是该多 | 2026-12-09 | 429 | 12.4k | – | 17 页 | 1 |
 
-图片资产：`public/images/` 下共 **7 个目录、约 16.6 MB**
-（`bandit-figures` 2.1 MB / 20 张 + `.keep`，`hypothesis-testing-and-estimation` 1.0 MB / 3 张，`multi-armed-bandits-intro` 2.2 MB / 10 张，`from-etc-to-ucb` 2.9 MB / 13 张，`thompson-sampling` 2.8 MB / 14 张，`reinforcement-learning` 2.9 MB / 24 张，`from-bellman-to-q-learning` 2.7 MB / 17 张）。
+图片资产：`public/images/` 下共 **8 个目录、约 21.4 MB**
+（`bandit-figures` 2.0 MB / 20 张 + `.keep`，`hypothesis-testing-and-estimation` 1.0 MB / 3 张，`multi-armed-bandits-intro` 2.2 MB / 10 张，`from-etc-to-ucb` 2.9 MB / 13 张，`thompson-sampling` 2.8 MB / 14 张，`reinforcement-learning` 2.9 MB / 24 张，`from-bellman-to-q-learning` 2.5 MB / 17 张，`queueing-intro` 5.0 MB / 18 张）。
 
 ---
 
@@ -146,6 +147,22 @@
 
 **图**：`value-sweeps.png`（§8，复现讲义第 13 页的 $V_1\ldots V_7$）、`vi-convergence.png`（§7.2 与 §11 共用：左图几何收敛，右图 $\varepsilon$ 的账单）。
 
+---
+
+### 3.8 独立篇 `queueing-intro`（2026-12-09 新增）
+
+**定位**：**不属于 bandits→RL 那条线**，是另一门课的内容（服务器集群 / 排队论）。它和前面十篇没有依赖关系，也不进 `knowledge-graph.ts`，所以正文末尾不会出现「本篇在拓扑中的位置」。共同点只有一个：都在讲「平均值不够，要看分布形状」——前面是尾概率，这里是变异性 $C_s^2$。
+
+**骨架**：`0 十七页在做什么`（原页表）→ `1 一个队列的四个部件` → `2 五个量：λ、E[S]、μ、ρ、T` → `3 两个设计问题`（λ 翻倍时 μ 只要变成 $(1+\rho)$ 倍；2 倍速录像的论证）→ `4 吞吐量、开系统与闭系统`（$\lambda=N/(Z+\mathbb{E}[T])$）→ `5 变异性 $C_s^2$`（三张对照图）→ `6 Little 定律`（三个推论 + 利用率定律）→ `7 Kendall 记号` → `8 单服务器`（D/D/1、M/M/1、M/G/1 的 P-K）→ `9 多服务器`（M/M/k 的 Erlang C；三种架构；比值 $P_Q+k(1-\rho)$）→ `10 高变异时结论反转`（SJF 一句）→ `11 公式速查` → `12 术语` → `13 六个坑` → `14 一页纸` → `15 手写原页`（17 张）。
+
+**关键公式**：$\rho=\lambda\mathbb{E}[S]$；$\mathbb{E}[T]=1/(\mu-\lambda)$；$\mathbb{E}[T_{\mathrm Q}]=\frac{\rho}{1-\rho}\mathbb{E}[S]\frac{1+C_s^2}{2}$；$\mathbb{E}[N]=\lambda\mathbb{E}[T]$；$\mathbb{E}[T_{\mathrm{M/M/}k}]/\mathbb{E}[T_{\mathrm{M/M/}1}]=P_Q+k(1-\rho)$。
+
+**图**：`queueing-tradeoffs.png`（三联：变异性 / 一快 vs 多慢 / 高变异反转）。前两联是闭式（P-K 与 Erlang C），第三联是 `_sim_mgk()` 的 FCFS 仿真（$8\times3\times10^4$ 个任务，误差棒 ±2 SE）——**改公式要同时改仿真，否则三条曲线对不上**。
+
+**两处要留神**：
+- 笔记第 3 页的 Q1 只给了选项、没给答案。正文补了推导：保 $\mathbb{E}[T]$ 不变需要 $\mu'=(1+\rho)\mu$，即 **(c) 翻倍以下**（不是「翻倍」）；
+- 笔记第 14 页的 M/M/k 公式写成 $(1/\lambda)P_Q\frac{\rho}{1-\rho}+1/\mu$，与「$P_Q/(k\mu(1-\rho))$」等价（因为 $\rho=\lambda/(k\mu)$），别当成两个不同的式子。
+
 **两处容易写错的地方**（已经踩过并改对）：
 - §8 那个例子取 $\gamma=1$，与讲义「$0\le\gamma<1$」冲突——合法性来自**没有正环**（每步 $-1$ 且终点吸收），正文用补块讲了；把奖励换成 $+1$ 立刻发散。
 - `vi-convergence` 左图故意不用 4×4 网格：网格最多 6 步到终点，7 轮后表就精确收敛，看不出 $\gamma^k$ 的几何衰减，所以换成「单状态自环」。右图量的是 $\varepsilon$ 的**执行代价**（平均步数），不是「学不到」——零初始化的贪心在负奖励下其实会自己探索。
@@ -185,6 +202,7 @@
 - 数值实验脚本：`scripts/sim/etc-worked-example.py`（12.8% / 4.05）、`scripts/sim/bandit-sim.py`（三场景）
 - **第 5 篇的四张图**：`rl-loop` / `gridworld` / `discount` / `backup`。前两张是示意图（画框、箭头），后两张是算出来的——`_grid_value_iteration()` 与 `fig_discount` 里的值迭代都是现算的，网格世界的参数（障碍、终点、$-0.04$）写在文件顶部常量里，**改一处就要改正文的手算数字**。
 - **第 6 篇的两张图**：`value-sweeps`（4×4 最短路径的 $V_1\ldots V_7$，`_sp_values()` 现算，复现讲义第 13 页）与 `vi-convergence`（左：单状态自环的 $\gamma^k$ 衰减；右：$\varepsilon$-贪心的执行代价）。这两个都只有图和公式对得上才成立，**改 `_sp_next` / `_sp_values` 就会同时改正文里的手算数字**。
+- **排队论那一篇**：`queueing`（三联）。前两联用闭式：`_mg1_normalized_load()`（P-K）与 `_mmk_rt_normalized()`（Erlang C 的 `_erlang_c()`）；第三联用 `_sim_mgk()` 做 FCFS 仿真（对数正态服务时间，$C_s^2=100$，8 批 × 3 万任务，误差棒 ±2 SE）。它输出到 `public/images/queueing-intro/`（不是 `bandit-figures`），因为这篇不属于 bandits 系列。
 
 > 注意：图里的结论都经过实测核对，**不要凭印象改注释里的数字**。第 4 篇有两次是「先写结论、再跑仿真，结果仿真不同意」——最后改的是文字，不是数据。
 
@@ -220,7 +238,8 @@
 9. **`refs/` 是本地参考资料（已 gitignore）**：目前有一本 DeGroot《Probability and Statistics》（911 页，含文本层）。前置三章已按它 Ch.1–9 的框架组织；后续若写贝叶斯或回归，可以直接从 Ch.7–9、Ch.11 取材料。
 10. **拓扑页的节点数是手写的**：导论 §7 里写死「60 个知识点」，`PostsMap` 的图注里也写死「60 个节点」，改 `src/data/knowledge-graph.ts` 的 `NODES` 后要同步这两句（`/map/` 页本身用的是 `NODES.length`，不会错）。
 11. **每篇开头没有「本节的拓扑位置」小图**：目前只有导论、以及六篇系列正文顶部的一行「在拓扑中的位置」。若想每篇都有一张局部子图，可以在 `knowledge-graph.ts` 里给节点加 `post` 字段再按篇滤一遍。
-12. **`pypdfium2` 只在 `.pylibs` 里**（cp312 轮子，Python 3.14 不能用），系统里的 matplotlib 3.11.2 是好的。渲染手稿页要写一个 **临时脚本放到 `.tmp/`** 再跑：`work/` 里的 `inspect.py` 会遮蔽标准库，直接 `python work/pdf-render.py` 会 `AttributeError: module 'inspect' has no attribute 'signature'`。
+12. **渲染手稿页的办法**：`_agent/tmp/py/lib` 里有一套手工解包的 PyMuPDF（`import pymupdf`，2.2 版），把 `sys.path` 指过去就能按 130 DPI 出图（脚本见 `_agent/tmp/render_slides8.py`）。系统里的 matplotlib 3.11.2 可直接用。**别把临时脚本放进 `work/`**：那里的 `inspect.py` 会遮蔽标准库，`python work/xxx.py` 会报 `module 'inspect' has no attribute 'signature'`。
+13. **排队论那篇之后可以接的**：M/M/1 的队列长度分布、SJF 的期望延迟证明、M/G/k 的 Allen–Cunneen 近似、以及 heavy-traffic 下把 $C_a^2$ 也写进来的 Kingman 公式。
 
 ---
 
