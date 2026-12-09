@@ -225,7 +225,7 @@
 ## 7. 已知缺口 / 可补充的方向
 
 **内容**
-1. **Lecture 8 及以后尚未出现**：第 6 篇停在 Q-learning 与 off-policy（17 页），最自然的续篇是 TD($\lambda$) / SARSA / policy gradient 与函数逼近（deep Q 只在第 10 节点了一句）；再往后是非平稳 bandit、Lai–Robbins 完整证明、KL-UCB。
+1. **RL 主线停在 Lecture 7**：第 6 篇收在 Q-learning 与 off-policy（17 页），最自然的续篇是 TD($\lambda$) / SARSA / policy gradient 与函数逼近（deep Q 只在第 10 节点了一句）；再往后是非平稳 bandit、Lai–Robbins 完整证明、KL-UCB。**Lecture 8 已处理**，但它讲的是排队论、不属于这条主线，所以单独成篇 `queueing-intro`（见 §3.8），Lecture 9 及以后尚无材料。
 2. **下界只有一句话**：第 4 篇 §5.5 用 KL 视角解释了常数 2，但**没有证明** Lai–Robbins。若要补，最自然的位置是第 4 篇 §5 末尾加一节，或单独成一篇。
 3. **第 1 篇（假设检验）与 bandits 的连接偏薄**：只在导论第 2 节和该篇第 4 节各提了一次「同一条贝叶斯模板」。可以把导论里那个「四格表 → regret」的桥写实一点。
 4. **没有「系列页」**：目前靠导论当 hub。若篇目继续增加，值得加一个 `/series/` 页面或在 `/posts/` 顶部分组。
