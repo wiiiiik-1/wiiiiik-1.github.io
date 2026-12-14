@@ -1223,6 +1223,74 @@ def fig_queueing(out_dir: Path) -> None:
     save(fig, out_dir, "queueing-tradeoffs.png")
 
 
+# ---------------------------------------------------------------- 图 22：调度策略的公平与代价
+SCHED_CS2 = 10.0
+
+
+def _ps_normalized(rho):
+    """M/G/1/PS：E[T]/E[S] = 1/(1-ρ)。"""
+    return 1.0 / (1.0 - rho)
+
+
+def _fcfs_rt_normalized(rho, cs2):
+    """M/G/1 FCFS：E[T]/E[S] = 1 + ρ(1+C_s²)/(2(1-ρ))。"""
+    return 1.0 + rho * (1.0 + cs2) / (2.0 * (1.0 - rho))
+
+
+def fig_scheduling(out_dir: Path) -> None:
+    """左：slowdown 随作业大小（FCFS 对小作业最狠，PS 是常数）。
+
+    右：平均响应时间随负荷 —— 高变异时 PS 全面占优，低变异时 FCFS 反而赢。
+    两条都是闭式：FCFS 用 P-K 的均值形式，PS 用 1/(1-ρ)。
+    """
+    rho0 = 0.8
+    fig, axes = plt.subplots(1, 2, figsize=(10.8, 3.9))
+
+    # ---- ① slowdown(x)
+    ax = axes[0]
+    xs = np.logspace(-2, 2, 300)
+    fcfs_slow = 1.0 + rho0 * (1.0 + SCHED_CS2) / (2.0 * xs * (1.0 - rho0))
+    ax.plot(xs, fcfs_slow, color=VERM, lw=2.0, label=t("FCFS = LCFS = Random", "FCFS = LCFS = Random"))
+    ax.plot(xs, np.full_like(xs, 1.0 / (1.0 - rho0)), color=BLUE, lw=2.2,
+            label=t("PS = PLCFS", "PS = PLCFS"))
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel(t(r"作业大小 $x$（对数轴）", r"job size x (log)"))
+    ax.set_ylabel(r"$\mathbb{E}[\mathrm{slowdown}(x)]$")
+    ax.set_title(t(r"① 公平：FCFS 把小作业拖成几十倍，PS 一视同仁",
+                   "① fairness: FCFS punishes small jobs"), fontsize=10.5)
+    ax.annotate(t("作业越小，被拖得越狠\n（slowdown 正比于 1/x）", "small x: slowdown ~ 1/x"),
+                xy=(0.0135, 1600), xytext=(0.0105, 22), fontsize=8.4, color=VERM,
+                ha="left", va="center",
+                arrowprops=dict(arrowstyle="->", color=VERM, lw=0.9, shrinkB=2))
+    ax.text(3.0, 1.0 / (1.0 - rho0) * 1.28, t("水平线 = 公平", "flat = fair"),
+            fontsize=8.6, color=BLUE)
+    ax.legend(loc="lower left", fontsize=8.2)
+    ax.grid(True, which="both", alpha=0.45)
+
+    # ---- ② E[T]/E[S] vs ρ
+    ax = axes[1]
+    rhos = np.linspace(0.02, 0.95, 240)
+    ax.plot(rhos, _ps_normalized(rhos), color=BLUE, lw=2.2, label=t("PS = PLCFS", "PS = PLCFS"))
+    ax.plot(rhos, _fcfs_rt_normalized(rhos, SCHED_CS2), color=VERM, lw=1.9,
+            label=rf"FCFS, $C_s^2={SCHED_CS2:.0f}$")
+    ax.plot(rhos, _fcfs_rt_normalized(rhos, 0.25), color=GREEN, lw=1.9, ls="--",
+            label=r"FCFS, $C_s^2=0.25$")
+    ax.set_ylim(0, 24)
+    ax.set_xlabel(r"$\rho=\lambda\,\mathbb{E}[S]$")
+    ax.set_ylabel(r"$\mathbb{E}[T]/\mathbb{E}[S]$")
+    ax.set_title(t(r"② 高变异时 PS 全面占优；低变异时 FCFS 赢",
+                   "② PS wins only under variability"), fontsize=10.5)
+    ax.legend(loc="upper left", fontsize=8.2)
+    ax.grid(True, alpha=0.55)
+
+    fig.text(0.5, -0.075,
+             t(r"左图 $\rho=0.8$、$C_s^2=10$：FCFS 为 $1+\lambda\mathbb{E}[S^2]/(2x(1-\rho))$，PS 为 $1/(1-\rho)$；右图两条 FCFS 只差 $C_s^2$",
+               "left: rho=0.8, Cs2=10; right: FCFS at two Cs2"),
+             ha="center", fontsize=8.8, color="#5a544a")
+    save(fig, out_dir, "scheduling-tradeoffs.png")
+
+
 # slug -> (函数, 说明)
 FIGURES = {
     "arms": (fig_arms, "臂的奖励分布与次优间隙"),
@@ -1246,6 +1314,7 @@ FIGURES = {
     "value-sweeps": (fig_value_sweeps, "4×4 最短路径的值迭代逐轮表"),
     "vi-convergence": (fig_vi_convergence, "值迭代的几何收敛与 Q-learning 的探索"),
     "queueing": (fig_queueing, "排队论：变异性与「一快 vs 多慢」"),
+    "scheduling": (fig_scheduling, "任务分配与调度：公平性与 PS / FCFS 的代价"),
 }
 
 

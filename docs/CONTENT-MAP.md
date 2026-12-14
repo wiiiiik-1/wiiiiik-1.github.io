@@ -1,14 +1,14 @@
 # 博客内容地图（给后续会话）
 
 > **用途**：让新的会话不必先读完 9 篇、约 17 万字符，就能知道这里**有什么、怎么写的、还能补什么**。
-> **最后更新**：2026-12-09（新增独立篇「排队论入门」；第 6 篇「从 Bellman 到 Q-learning」已并入系列，「十篇怎么走」改为组件内渲染、删掉 archify 流水线；同日校订第 8 篇：补闭系统利用率定律与「可抢占」结论、16–17 空白页不再重复展示）
+> **最后更新**：2026-12-14（新增独立篇「任务分配与调度」，Lecture 9，17 页；上一篇是 2026-12-09 的「排队论入门」，同日校订过闭系统利用率定律与 16–17 空白页）
 > **状态**：本地 = 远端 = 已部署，CI 全绿。
 
 ---
 
 ## 0. 一句话现状
 
-一个 Ink & Paper 风格的数学笔记站。主体是**一个六篇的系列**（假设检验 → 多臂老虎机 → ETC/UCB → Thompson Sampling → 强化学习/MDP → Bellman/Q-learning）+ 一篇导论，前面再补**三篇前置章节**（数学工具箱 → 概率论基础 → 数理统计基础），外加一个把十篇拆成 60 个知识点、101 条依赖边的**知识拓扑页 `/map/`**；2026-12 起还多出一篇**独立的排队论笔记**（不属于这个系列，也不进拓扑图）。示意图由脚本生成、可复现；每篇末尾附手写讲义原页扫描。
+一个 Ink & Paper 风格的数学笔记站。主体是**一个六篇的系列**（假设检验 → 多臂老虎机 → ETC/UCB → Thompson Sampling → 强化学习/MDP → Bellman/Q-learning）+ 一篇导论，前面再补**三篇前置章节**（数学工具箱 → 概率论基础 → 数理统计基础），外加一个把十篇拆成 60 个知识点、101 条依赖边的**知识拓扑页 `/map/`**；2026-12 起还多出两篇**同属这个课外线的独立笔记**：`queueing-intro`（Lecture 8，排队论）与 `task-assignment-and-scheduling`（Lecture 9，任务分配与调度），它们既不属于这个系列，也不进拓扑图。示意图由脚本生成、可复现；每篇末尾附手写讲义原页扫描。
 
 ---
 
@@ -56,9 +56,10 @@
 | `reinforcement-learning.md` | 从多臂老虎机到强化学习：状态、MDP 与价值函数 | 2026-11-20 | 749 | 23.2k | – | 24 页 | 4 |
 | `from-bellman-to-q-learning.md` | 从 Bellman 方程到 Q-learning：策略评估、值迭代与探索 | 2026-11-28 | 578 | 19.6k | – | 17 页 | 2 |
 | `queueing-intro.md` | 排队论入门：服务器该快还是该多 | 2026-12-09 | 438 | 13.0k | – | 15 页 | 1 |
+| `task-assignment-and-scheduling.md` | 任务分配与调度：JSQ、LWL、SITA 与 SRPT | 2026-12-14 | 492 | 16.1k | – | 17 页 | 1 |
 
-图片资产：`public/images/` 下共 **8 个目录、约 21.4 MB**
-（`bandit-figures` 2.0 MB / 20 张 + `.keep`，`hypothesis-testing-and-estimation` 1.0 MB / 3 张，`multi-armed-bandits-intro` 2.2 MB / 10 张，`from-etc-to-ucb` 2.9 MB / 13 张，`thompson-sampling` 2.8 MB / 14 张，`reinforcement-learning` 2.9 MB / 24 张，`from-bellman-to-q-learning` 2.5 MB / 17 张，`queueing-intro` 5.0 MB / 18 张）。
+图片资产：`public/images/` 下共 **9 个目录、约 25.1 MB**
+（`bandit-figures` 2.0 MB / 20 张 + `.keep`，`hypothesis-testing-and-estimation` 1.0 MB / 3 张，`multi-armed-bandits-intro` 2.2 MB / 10 张，`from-etc-to-ucb` 2.9 MB / 13 张，`thompson-sampling` 2.8 MB / 14 张，`reinforcement-learning` 2.9 MB / 24 张，`from-bellman-to-q-learning` 2.5 MB / 17 张，`queueing-intro` 5.0 MB / 18 张，`task-assignment-and-scheduling` 3.7 MB / 18 张）。
 
 ---
 
@@ -180,6 +181,20 @@
 - §8 那个例子取 $\gamma=1$，与讲义「$0\le\gamma<1$」冲突——合法性来自**没有正环**（每步 $-1$ 且终点吸收），正文用补块讲了；把奖励换成 $+1$ 立刻发散。
 - `vi-convergence` 左图故意不用 4×4 网格：网格最多 6 步到终点，7 轮后表就精确收敛，看不出 $\gamma^k$ 的几何衰减，所以换成「单状态自环」。右图量的是 $\varepsilon$ 的**执行代价**（平均步数），不是「学不到」——零初始化的贪心在负奖励下其实会自己探索。
 
+### 3.9 独立篇 `task-assignment-and-scheduling`（2026-12-14 新增）
+
+**定位**：接 `queueing-intro`（Lecture 8）。那篇问「一个队列会长多长」，这篇把队列拆成 $k$ 条，问两件事——**派给谁**（task assignment）和**先做谁**（scheduling）。同样脱胎于那门课外线，不进 `knowledge-graph.ts`，正文没有「本篇在拓扑中的位置」。
+
+**骨架**：`0 十七页在做什么`（原页表）→ `1 农场长什么样`（$M/G/k$ 的理想 vs 分队列的现实；四条假设）→ `2 四个不看大小的策略`（Random / RR / JSQ / $M/G/k$ 与排序）→ `3 LWL 与 SITA`（剩余工作量最少；按大小分段；总排序 LWL = $M/G/k$ > JSQ > RR > Random，SITA 不确定）→ `4 换题目`（work-conserving、slowdown、公平）→ `5 FCFS = LCFS = Random`（定理 + 方差排序）→ `6 SJF`（公式与 $\mathbb{E}[S^2]$ 的局限）→ `7 PS`（$\mathbb{E}[T(x)]=x/(1-\rho)$；slowdown 对照表）→ `8 PLCFS`（同性能、抢占少）→ `9 PSJF 与 SRPT` → `9.5 一张图` → `10 公式速查` → `11 术语` → `12 六个坑` → `13 一页纸` → `14 手写原页`（17 张）。
+
+**关键公式**：$\rho_x=\lambda\mathbb{E}[S\mathbf 1_{\{S\le x\}}]$；$\mathbb{E}[T_{\mathrm Q}^{\text{SJF}}(x)]=\frac{\lambda}{2}\frac{\mathbb{E}[S^2]}{(1-\rho_x)^2}$；$\mathbb{E}[T(x)]^{\mathrm{PS}}=\frac{x}{1-\rho}$，故 $\mathbb{E}[\text{slowdown}(x)]^{\mathrm{PS}}=\frac{1}{1-\rho}$；$\mathbb{E}[T(x)]^{\text{PSJF}}=\frac{x}{1-\rho_x}+\frac{\lambda}{2}\frac{\mathbb{E}[S^2\mathbf 1_{\{S\le x\}}]}{(1-\rho_x)^2}$；$\mathbb{E}[T]^{\text{SRPT}}\le\mathbb{E}[T]^{\text{PSJF}}$。
+
+**图**：`scheduling-tradeoffs.png`（两联，全闭式，无仿真）。左：slowdown 随作业大小，FCFS 为 $1+\lambda\mathbb{E}[S^2]/(2x(1-\rho))$（$x\to0$ 时发散），PS 是水平线 $1/(1-\rho)$；右：$\mathbb{E}[T]/\mathbb{E}[S]$ 随 $\rho$，PS 与两条 FCFS（$C_s^2=10$ 与 $0.25$）。脚本里是 `fig_scheduling()`，`--only scheduling` 可单独重画，输出目录是 `public/images/task-assignment-and-scheduling/`。
+
+**两处要留神**：
+- 讲义对 SITA vs LWL 的结论是「**不明确，取决于 $G$**」，别写成「SITA 一定更差」；SITA 的优势在隔离性（尾延迟），平均值看不见。
+- PS 的平均响应时间在 $C_s^2\ge1$ 时**任何负荷**都优于 FCFS（$1/(1-\rho)$ 与 $1+\rho(1+C_s^2)/(2(1-\rho))$ 一比即得），它输的场合是 $C_s^2<1$；PS 真正的代价落在**大作业**身上——所有人一律慢 $1/(1-\rho)$ 倍。写「PS 在低负荷时更慢」是错的。
+
 ---
 
 ## 4. 写作约定（改文前必读）
@@ -238,7 +253,7 @@
 ## 7. 已知缺口 / 可补充的方向
 
 **内容**
-1. **RL 主线停在 Lecture 7**：第 6 篇收在 Q-learning 与 off-policy（17 页），最自然的续篇是 TD($\lambda$) / SARSA / policy gradient 与函数逼近（deep Q 只在第 10 节点了一句）；再往后是非平稳 bandit、Lai–Robbins 完整证明、KL-UCB。**Lecture 8 已处理**，但它讲的是排队论、不属于这条主线，所以单独成篇 `queueing-intro`（见 §3.8），Lecture 9 及以后尚无材料。
+1. **RL 主线停在 Lecture 7**：第 6 篇收在 Q-learning 与 off-policy（17 页），最自然的续篇是 TD($\lambda$) / SARSA / policy gradient 与函数逼近（deep Q 只在第 10 节点了一句）；再往后是非平稳 bandit、Lai–Robbins 完整证明、KL-UCB。**Lecture 8、9 已处理**，但它们讲的是排队论与调度、不属于这条主线，各自独立成篇（`queueing-intro` 见 §3.8，`task-assignment-and-scheduling` 见 §3.9），Lecture 10 及以后尚无材料。
 2. **下界只有一句话**：第 4 篇 §5.5 用 KL 视角解释了常数 2，但**没有证明** Lai–Robbins。若要补，最自然的位置是第 4 篇 §5 末尾加一节，或单独成一篇。
 3. **第 1 篇（假设检验）与 bandits 的连接偏薄**：只在导论第 2 节和该篇第 4 节各提了一次「同一条贝叶斯模板」。可以把导论里那个「四格表 → regret」的桥写实一点。
 4. **没有「系列页」**：目前靠导论当 hub。若篇目继续增加，值得加一个 `/series/` 页面或在 `/posts/` 顶部分组。
@@ -253,6 +268,7 @@
 11. **每篇开头没有「本节的拓扑位置」小图**：目前只有导论、以及六篇系列正文顶部的一行「在拓扑中的位置」。若想每篇都有一张局部子图，可以在 `knowledge-graph.ts` 里给节点加 `post` 字段再按篇滤一遍。
 12. **渲染手稿页的办法**：`_agent/tmp/py/lib` 里有一套手工解包的 PyMuPDF（`import pymupdf`，2.2 版），把 `sys.path` 指过去就能按 130 DPI 出图（脚本见 `_agent/tmp/render_slides8.py`；可复现的那份在 `scripts/pdf/pdf-extract.py`，会自己找这个目录）。系统里的 matplotlib 3.11.2 可直接用。临时脚本统一放 `_agent/tmp/`：只要所在目录里有个 `inspect.py`，`python xxx.py` 就会报 `module 'inspect' has no attribute 'signature'`（曾经就踩过）。
 13. **排队论那篇之后可以接的**：M/M/1 的队列长度分布、SJF 的期望延迟证明、M/G/k 的 Allen–Cunneen 近似、以及 heavy-traffic 下把 $C_a^2$ 也写进来的 Kingman 公式。
+14. **调度那篇之后可以接的**：LWL 与 $M/G/k$ 派到同一台服务器的严格证明（讲义只给了 claim，正文用仿真验证的思路带过）、SRPT 在重尾分布下的期望延迟闭式、copy-on-write 式的 replication/dispatching（讲义第 6 页 NOTE 提了一句，是个开放的工程方向）、以及「预测作业大小」本身的成本模型——主结论说抢占比预测更有用，但这个比较还没被写成公式。
 
 ---
 
