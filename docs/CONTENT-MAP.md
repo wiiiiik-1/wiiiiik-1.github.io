@@ -1,7 +1,7 @@
 # 博客内容地图（给后续会话）
 
 > **用途**：让新的会话不必先读完 9 篇、约 17 万字符，就能知道这里**有什么、怎么写的、还能补什么**。
-> **最后更新**：2026-12-14（新增独立篇「任务分配与调度」，Lecture 9，17 页；上一篇是 2026-12-09 的「排队论入门」，同日校订过闭系统利用率定律与 16–17 空白页）
+> **最后更新**：2026-12-20（新增独立篇「机器学习与网络安全」，Lecture 10a，16 张幻灯片；并核实 Lecture 10 与 Lecture 9 第 12–17 页是同一套手写稿、只是分页不同，未另起一篇）
 > **状态**：本地 = 远端 = 已部署，CI 全绿。
 
 ---
@@ -57,9 +57,10 @@
 | `from-bellman-to-q-learning.md` | 从 Bellman 方程到 Q-learning：策略评估、值迭代与探索 | 2026-11-28 | 578 | 19.6k | – | 17 页 | 2 |
 | `queueing-intro.md` | 排队论入门：服务器该快还是该多 | 2026-12-09 | 438 | 13.0k | – | 15 页 | 1 |
 | `task-assignment-and-scheduling.md` | 任务分配与调度：JSQ、LWL、SITA 与 SRPT | 2026-12-14 | 492 | 16.1k | – | 17 页 | 1 |
+| `ml-in-cybersecurity.md` | 机器学习与网络安全：威胁、隐私与六个前沿方向 | 2026-12-20 | 345 | 15.9k | – | 16 页 | 0 |
 
-图片资产：`public/images/` 下共 **9 个目录、约 25.1 MB**
-（`bandit-figures` 2.0 MB / 20 张 + `.keep`，`hypothesis-testing-and-estimation` 1.0 MB / 3 张，`multi-armed-bandits-intro` 2.2 MB / 10 张，`from-etc-to-ucb` 2.9 MB / 13 张，`thompson-sampling` 2.8 MB / 14 张，`reinforcement-learning` 2.9 MB / 24 张，`from-bellman-to-q-learning` 2.5 MB / 17 张，`queueing-intro` 5.0 MB / 18 张，`task-assignment-and-scheduling` 3.7 MB / 18 张）。
+图片资产：`public/images/` 下共 **10 个目录、约 27.2 MB**
+（`bandit-figures` 2.0 MB / 20 张 + `.keep`，`hypothesis-testing-and-estimation` 1.0 MB / 3 张，`multi-armed-bandits-intro` 2.2 MB / 10 张，`from-etc-to-ucb` 2.9 MB / 13 张，`thompson-sampling` 2.8 MB / 14 张，`reinforcement-learning` 2.9 MB / 24 张，`from-bellman-to-q-learning` 2.5 MB / 17 张，`queueing-intro` 5.0 MB / 18 张，`task-assignment-and-scheduling` 3.7 MB / 18 张，`ml-in-cybersecurity` 2.1 MB / 16 张）。
 
 ---
 
@@ -195,6 +196,18 @@
 - 讲义对 SITA vs LWL 的结论是「**不明确，取决于 $G$**」，别写成「SITA 一定更差」；SITA 的优势在隔离性（尾延迟），平均值看不见。
 - PS 的平均响应时间在 $C_s^2\ge1$ 时**任何负荷**都优于 FCFS（$1/(1-\rho)$ 与 $1+\rho(1+C_s^2)/(2(1-\rho))$ 一比即得），它输的场合是 $C_s^2<1$；PS 真正的代价落在**大作业**身上——所有人一律慢 $1/(1-\rho)$ 倍。写「PS 在低负荷时更慢」是错的。
 
+### 3.10 独立篇 `ml-in-cybersecurity`（2026-12-20 新增）
+
+**定位**：Lecture 10a（讲者 Osman Yağan，CMU），和前两篇排队论没有依赖——是这门课的「广度」一讲：整讲没有公式，只有一张清单和六个方向。不进 `knowledge-graph.ts`，正文没有「本篇在拓扑中的位置」。
+
+**骨架**：`0 十六页在做什么`（原页表）→ `1 什么是网络安全`（一句话定义、prevent/detect/respond、六个组成部分；批注：加密是前两道防线失守时的止损）→ `2 现状：八个压力`（勒索软件、攻击面、云、自主与 AI、人才缺口）→ `3 六个方向` → `4 AI 与安全双向`（AI for cybersecurity / cybersecurity for AI；对抗样本 → 需要 robust AI）→ `5 数据隐私`（三类问题；差分隐私、隐私-效用权衡、联邦学习只传梯度）→ `6 零信任`（MFA、分段、加密；内部威胁、横向移动、把泄露影响降到最小）→ `7 基础设施韧性`（智能电网/管道/制造/交通/金融；互相依赖）→ `8 社会安全`（错误信息、变异与外溢、极化）→ `9 量子`（现有加密靠计算不可行）→ `10 人才缺口`（US 314,000 / 全球 350 万；六种岗位）→ `11 术语` → `12 六个容易想反的地方` → `13 一页纸` → `14 原幻灯片`（16 张）。
+
+**特点**：全篇 KaTeX **0 处**，是本站唯一一篇纯概念笔记。整理以幻灯片原文为准，手写批注单独引出来（不混进正文）。
+
+**两处要留神**：
+- **Lecture 10 没有另起一篇**：它的 6 页手写稿与 Lecture 9 第 12–17 页是同一套内容（只有分页不同，逐页比对过：第 10 页 PDF 的 1–3 页对应 Lecture 9 的 12–14 页、4–6 页与 15–17 页像素一致；第 10 页 PDF 的 7–12 页是空白），已经写在 §3.9。若以后要把「调度策略」拆出来单独成篇，应当**从 §3.9 迁出**而不是复制一份。
+- 第 5 页那句「网络犯罪成本 2025 年达 10.5 万亿美元/年」是幻灯片上的数字，不是本站结论；引用时注明出处与年份。
+
 ---
 
 ## 4. 写作约定（改文前必读）
@@ -253,7 +266,7 @@
 ## 7. 已知缺口 / 可补充的方向
 
 **内容**
-1. **RL 主线停在 Lecture 7**：第 6 篇收在 Q-learning 与 off-policy（17 页），最自然的续篇是 TD($\lambda$) / SARSA / policy gradient 与函数逼近（deep Q 只在第 10 节点了一句）；再往后是非平稳 bandit、Lai–Robbins 完整证明、KL-UCB。**Lecture 8、9 已处理**，但它们讲的是排队论与调度、不属于这条主线，各自独立成篇（`queueing-intro` 见 §3.8，`task-assignment-and-scheduling` 见 §3.9），Lecture 10 及以后尚无材料。
+1. **RL 主线停在 Lecture 7**：第 6 篇收在 Q-learning 与 off-policy（17 页），最自然的续篇是 TD($\lambda$) / SARSA / policy gradient 与函数逼近（deep Q 只在第 10 节点了一句）；再往后是非平稳 bandit、Lai–Robbins 完整证明、KL-UCB。**Lecture 8、9 已处理**，但它们讲的是排队论与调度、不属于这条主线，各自独立成篇（`queueing-intro` 见 §3.8，`task-assignment-and-scheduling` 见 §3.9）。**Lecture 10 是 Lecture 9 第 12–17 页的手写版**（同六页、只是分页不同，内容已在 §3.9 里），**Lecture 10a 是网络安全概览**，单独成篇（`ml-in-cybersecurity` 见 §3.10）。Lecture 11 及以后尚无材料。
 2. **下界只有一句话**：第 4 篇 §5.5 用 KL 视角解释了常数 2，但**没有证明** Lai–Robbins。若要补，最自然的位置是第 4 篇 §5 末尾加一节，或单独成一篇。
 3. **第 1 篇（假设检验）与 bandits 的连接偏薄**：只在导论第 2 节和该篇第 4 节各提了一次「同一条贝叶斯模板」。可以把导论里那个「四格表 → regret」的桥写实一点。
 4. **没有「系列页」**：目前靠导论当 hub。若篇目继续增加，值得加一个 `/series/` 页面或在 `/posts/` 顶部分组。
